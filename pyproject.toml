@@ -1,7 +1,7 @@
 [project]
-name = "vimeo-roku-live-injector"
+name = "cloudflare-live-stream-backend"
 version = "0.1.0"
-description = "Add your description here"
+description = "Backend for Roku and Apple TV apps using Cloudflare Stream"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [

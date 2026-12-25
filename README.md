@@ -1,2 +1,2 @@
-# vimeo_roku_live_injector
-This project takes a vimeo Roku feed and injects the vimeo live stream to the roku channel.
+# cloudflare_live_stream_backend
+Backend for the Roku and Apple TV apps, providing live streams through Cloudflare Stream.

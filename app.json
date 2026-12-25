@@ -1,6 +1,6 @@
 {
-  "name": "your-flask-app",
-  "description": "Roku Flask application running on Dokku",
+  "name": "cloudflare-live-stream-backend",
+  "description": "Backend for Roku and Apple TV apps using Cloudflare Stream",
   "keywords": ["dokku", "flask", "python"],
   "env": {
     "LANG": {

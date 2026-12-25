@@ -495,7 +495,7 @@ wheels = [
 ]
 
 [[package]]
-name = "vimeo-roku-live-injector"
+name = "cloudflare-live-stream-backend"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
