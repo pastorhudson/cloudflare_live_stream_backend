@@ -5,26 +5,13 @@ description = "Backend for Roku and Apple TV apps using Cloudflare Stream"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "certifi",
-    "chardet",
-    "click",
     "flask",
     "flask-cors",
-    "future",
     "gunicorn",
-    "idna",
-    "itsdangerous",
-    "jinja2",
-    "markupsafe",
     "python-dotenv",
     "pytz",
     "pyvimeo",
     "requests",
-    "six",
-    "tinydb",
-    "tuspy",
     "tzdata",
-    "urllib3",
-    "werkzeug",
     "youtube-dl",
 ]
