@@ -86,6 +86,7 @@ class FeedFormatTests(unittest.TestCase):
             make_video('special', 'Christmas Eve Service'),
             make_video('offline', 'Live Stream Offline'),
             make_video('unknown', 'Untitled recording'),
+            make_video('null_type', 'Another untitled recording', extra_meta={'contentType': None}),
             make_video('sunday', 'Sunday Morning'),
             make_video('explicit', 'Romans 8', extra_meta={
                 'contentType': 'message', 'series': 'Romans', 'week': '4'
@@ -100,13 +101,14 @@ class FeedFormatTests(unittest.TestCase):
 
         self.assertEqual(feed['movies'][0]['contentType'], 'special')
         self.assertEqual(feed['movies'][1]['contentType'], 'offline')
-        self.assertIsNone(feed['movies'][2]['contentType'])
+        self.assertEqual(feed['movies'][2]['contentType'], 'special')
         self.assertIsNone(feed['movies'][2]['series'])
         self.assertIsNone(feed['movies'][2]['week'])
-        self.assertEqual(feed['movies'][3]['contentType'], 'service')
-        self.assertEqual(feed['movies'][4]['contentType'], 'message')
-        self.assertEqual(feed['movies'][4]['series'], 'Romans')
-        self.assertEqual(feed['movies'][4]['week'], 4)
+        self.assertEqual(feed['movies'][3]['contentType'], 'special')
+        self.assertEqual(feed['movies'][4]['contentType'], 'service')
+        self.assertEqual(feed['movies'][5]['contentType'], 'message')
+        self.assertEqual(feed['movies'][5]['series'], 'Romans')
+        self.assertEqual(feed['movies'][5]['week'], 4)
 
 
 class HlsLiveTests(unittest.TestCase):
@@ -153,7 +155,7 @@ class HlsLiveTests(unittest.TestCase):
         get_stream.assert_called_once_with('dash')
 
     def test_appletv_endpoint_returns_utf8_json_hls_feed(self):
-        inventory = {'result': {'videos': [make_video('archive1', 'Sunday Service')]}}
+        inventory = {'result': {'videos': [make_video('archive1', 'Untitled recording')]}}
         with patch('get_url.get_all_videos_cached', return_value=inventory):
             response = self.client.get('/appletvfeed')
 
@@ -162,6 +164,7 @@ class HlsLiveTests(unittest.TestCase):
         self.assertIn('no-store', response.headers['Cache-Control'])
         payload = response.get_json()
         self.assertEqual(payload['movies'][0]['content']['videos'][0]['videoType'], 'HLS')
+        self.assertEqual(payload['movies'][0]['contentType'], 'special')
         self.assertEqual(payload['liveFeeds'][0]['content']['videos'][0]['url'],
                          'https://roku.cbcfamily.church/live.m3u8')
         self.assertFalse(payload['liveFeeds'][0]['isLive'])

@@ -170,6 +170,8 @@ def _infer_apple_metadata(video):
             content_type = 'message'
         elif week_match or any(term in normalized_title for term in ('service', 'worship', 'sunday morning')):
             content_type = 'service'
+        else:
+            content_type = 'special'
 
     return {
         'contentType': content_type,
