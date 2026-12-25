@@ -1,4 +1,4 @@
-from flask import Flask, redirect, render_template
+from flask import Flask, jsonify, make_response, redirect, render_template
 from get_url import get_injected_roku_feed, get_vimeo_live_url, get_offline_content
 from cloudflare import get_live_stream
 import dotenv
@@ -14,6 +14,15 @@ def roku_feed():
     return get_injected_roku_feed()
 
 
+@app.route('/appletvfeed')
+def appletv_feed():
+    response = make_response(jsonify(get_injected_roku_feed(stream_format='hls', apple_tv=True)))
+    response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    return response
+
+
 @app.route('/reactfeed')
 def amazonfire_feed():
     return get_injected_roku_feed(hd=True)
@@ -27,11 +36,11 @@ def home():
 @app.route('/live.m3u8')
 def hls_live():
     live_feed_url = get_live_stream('hls')
-    if live_feed_url:
-        return redirect(live_feed_url, code=302)
-    else:
-        offline_url = get_live_stream('hls')
-        return redirect(offline_url, code=302)
+    response = redirect(live_feed_url, code=302)
+    response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    return response
 
 
 @app.route('/live.mpd')

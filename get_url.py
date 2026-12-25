@@ -3,7 +3,7 @@ import os
 import requests
 from datetime import datetime, timedelta
 from pytz import timezone
-from cloudflare import generate_cloudflare_roku_feed
+from cloudflare import generate_cloudflare_roku_feed, get_all_videos_cached, is_live_stream
 from pytz.reference import Eastern
 
 
@@ -55,9 +55,16 @@ def get_vimeo_roku_feed():
     return response.json()
 
 
-def get_injected_roku_feed(hd=False):
+def get_injected_roku_feed(hd=False, stream_format='dash', apple_tv=False, videos_response=None):
     # live_blob = get_live_url()
-    cur_roku_feed = generate_cloudflare_roku_feed(hd=hd)
+    if apple_tv and videos_response is None:
+        videos_response = get_all_videos_cached()
+    cur_roku_feed = generate_cloudflare_roku_feed(
+        hd=hd,
+        stream_format=stream_format,
+        videos_response=videos_response,
+        apple_tv=apple_tv,
+    )
 
     # if live_blob:
     est = timezone('US/Eastern')
@@ -65,30 +72,40 @@ def get_injected_roku_feed(hd=False):
     end_time = datetime.now(tz=Eastern) + timedelta(hours=24)
     # 2020-11-08T19:04:55-05:00 <- Expected Time format for Roku Direct Publisher
     release_now = datetime.strftime(now, '%Y-%m-%d')
-    now = datetime.strftime(now, '%Y-%m-%dT%H:%M:%S%z')
-    end_time = datetime.strftime(end_time, '%Y-%m-%dT%H:%M:%S%z')
+    if apple_tv:
+        now = now.isoformat(timespec='seconds')
+        end_time = end_time.isoformat(timespec='seconds')
+    else:
+        now = datetime.strftime(now, '%Y-%m-%dT%H:%M:%S%z')
+        end_time = datetime.strftime(end_time, '%Y-%m-%dT%H:%M:%S%z')
+
+    live_video = {
+        "url": "https://roku.cbcfamily.church/live.m3u8" if apple_tv else "https://roku.cbcfamily.church/live.mpd",
+        "quality": "FHD",
+        "videoType": "HLS" if apple_tv else "DASH",
+    }
 
     live_object = {"id": "cbctest3",
                    "title": "Live Stream",
-                   "shortDescription": "Worship with us each Sunday at 10:00 AM EST.",
+                   "shortDescription": "Worship with us each Sunday at 10:00 AM ET." if apple_tv else "Worship with us each Sunday at 10:00 AM EST.",
                    "thumbnail": "https://images.squarespace-cdn.com/content/v1/5000d51de4b0392912a47ef2/1605108881444-GSZYHESIKEAT6TLX8TS2/ke17ZwdGBToddI8pDm48kNvT88LknE-K9M4pGNO0Iqd7gQa3H78H3Y0txjaiv_0fDoOvxcdMmMKkDsyUqMSsMWxHk725yiiHCCLfrh8O1z5QPOohDIaIeljMHgDF5CVlOqpeNLcJ80NK65_fV7S1UbeDbaZv1s3QfpIA4TYnL5Qao8BosUKjCVjCf8TKewJIH3bqxw7fF48mhrq5Ulr0Hg/cbclive.png",
                    "genres": ["faith"], "tags": ["live"],
                    "releaseDate": release_now,
                    "content": {"dateAdded": now,
                                "captions": [],
                                "duration": 5000,
-                               "videos": [
-                                   # {"url": "https://roku.cbcfamily.church/live.m3u8",
-                                   #  "quality": "HD",
-                                   #  "videoType": "HLS"},
-                                   {"url": "https://roku.cbcfamily.church/live.mpd",
-                                    "quality": "FHD",
-                                    "videoType": "DASH"}
-                               ]
+                               "videos": [live_video]
                                },
 
                    "validityPeriodStart": now,
                    "validityPeriodEnd": end_time}
+
+    if apple_tv:
+        live_object.update({
+            "isLive": is_live_stream(videos_response),
+            "schedule": "Sundays at 10:00 AM ET",
+            "timezone": "America/New_York",
+        })
 
     cur_roku_feed['liveFeeds'] = [live_object]
     cur_roku_feed['lastUpdated'] = now
