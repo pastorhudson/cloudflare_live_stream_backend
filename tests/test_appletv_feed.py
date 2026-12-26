@@ -203,5 +203,29 @@ class HlsLiveTests(unittest.TestCase):
         self.assertEqual(get_all.call_count, 2)
 
 
+@patch.dict('os.environ', CLOUDFLARE_ACCOUNT='account', CLOUDFLARE_TOKEN='test')
+class RokuPinTests(unittest.TestCase):
+    @patch('cloudflare.requests.get')
+    def test_only_missing_public_pin_is_appended(self, get):
+        first, second = cloudflare.ROKU_PINS
+        inventory = {'result': {'videos': [make_video(first, 'Service')]}}
+        video = dict(make_video(second, 'Message'), readyToStream=True)
+        get.return_value.json.return_value = {'result': video}
+        with patch('cloudflare.get_all_videos', return_value=inventory):
+            feed = app.test_client().get('/rokufeed').get_json()
+        self.assertEqual([m['id'] for m in feed['movies']], [first, second])
+        self.assertEqual(get.call_count, 1)
+        self.assertTrue(get.call_args.args[0].endswith('/' + second))
+        cloudflare.retain_roku_examples(feed)
+        self.assertEqual(get.call_count, 1)
+
+    @patch('cloudflare.requests.get')
+    def test_private_or_missing_pins_do_not_break_feed(self, get):
+        video = dict(make_video(cloudflare.ROKU_PINS[0], 'Private'),
+                     readyToStream=True, requireSignedURLs=True)
+        get.return_value.json.side_effect = [{'result': video}, cloudflare.requests.Timeout()]
+        self.assertEqual(cloudflare.retain_roku_examples({'movies': []})['movies'], [])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -1,6 +1,6 @@
 from flask import Flask, jsonify, make_response, redirect, render_template
 from get_url import get_injected_roku_feed, get_vimeo_live_url, get_offline_content
-from cloudflare import get_live_stream
+from cloudflare import get_live_stream, retain_roku_examples
 import dotenv
 import os
 from flask_cors import CORS
@@ -11,7 +11,7 @@ CORS(app)
 
 @app.route('/rokufeed')
 def roku_feed():
-    return get_injected_roku_feed()
+    return retain_roku_examples(get_injected_roku_feed())
 
 
 @app.route('/appletvfeed')
@@ -55,4 +55,3 @@ def dash_live():
 
 if __name__ == '__main__':
     app.run()
-

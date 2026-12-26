@@ -325,3 +325,32 @@ if __name__ == "__main__":
     # clean_names()
     pprint(generate_cloudflare_roku_feed())
     # pprint(get_xml_feed())
+
+# The service and message are also the certification series and episode.
+ROKU_PINS = ('cce56ba1122f3a73011f3a66b41a03ad', '8cd8a812e36904cbc673a90e180216c5')
+
+
+def retain_roku_examples(feed):
+    """Recover public recordings outside the inventory window on Roku only."""
+    account = os.getenv('CLOUDFLARE_ACCOUNT')
+    token = os.getenv('CLOUDFLARE_TOKEN')
+    if not account or not token:
+        return feed
+    present = {movie['id'] for movie in feed['movies']}
+    for uid in ROKU_PINS:
+        if uid in present:
+            continue
+        try:
+            response = requests.get(
+                f'https://api.cloudflare.com/client/v4/accounts/{account}/stream/{uid}',
+                headers={'Authorization': f'Bearer {token}'}, timeout=3,
+            )
+            response.raise_for_status()
+            video = response.json()['result']
+            if (video['uid'] == uid and video.get('readyToStream')
+                    and not video.get('requireSignedURLs') and video['playback']['dash']):
+                feed['movies'].append(parse_video(video))
+        except (requests.RequestException, KeyError, TypeError, ValueError, AttributeError):
+            # The weekly check reports missing pins. Keep the rest of the feed available.
+            continue
+    return feed
